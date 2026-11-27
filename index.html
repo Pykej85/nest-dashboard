@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nest Hub – dashboard</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#141a22; --line:#222b36;
+    --text:#e8edf2; --muted:#8a96a3; --accent:#7cc4ff;
+    --warn:#ffb45c; --bad:#ff6b6b; --ok:#6fdc8c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Google Sans",Roboto,"Segoe UI",system-ui,sans-serif;overflow:hidden;cursor:none;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  /* Navrženo přesně pro displej Nest Hub 2. gen (1024×600), jinde se škáluje */
+  #app{position:absolute;top:0;left:0;width:1024px;height:600px;transform-origin:0 0;
+    display:grid;grid-template-columns:410px 1fr;gap:16px;padding:20px;transition:opacity 2s}
+  body.dim #app{opacity:.55}
+  .card{background:var(--panel);border-radius:22px;padding:20px 24px}
+  .left{display:flex;flex-direction:column;gap:16px;min-height:0}
+
+  .clock .time{font-size:108px;font-weight:500;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .clock .sec{font-size:36px;color:var(--muted);letter-spacing:0;margin-left:6px}
+  .clock .date{font-size:22px;color:var(--muted);margin-top:10px}
+  .clock .date::first-letter{text-transform:uppercase}
+
+  .weather{flex:1;display:flex;flex-direction:column;min-height:0}
+  .wnow{display:flex;align-items:center;gap:14px}
+  .wicon{font-size:62px;line-height:1}
+  .wtemp{font-size:64px;font-weight:500;line-height:1}
+  .wdesc{font-size:22px;margin-top:4px}
+  .wmeta{color:var(--muted);font-size:16px;margin-top:10px}
+  .hours{display:flex;justify-content:space-between;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+  .h{text-align:center;font-size:15px;color:var(--muted);min-width:56px}
+  .h i{font-style:normal;font-size:26px;display:block;margin:4px 0}
+  .h b{display:block;color:var(--text);font-size:19px;font-weight:500}
+  .h small{display:block;color:var(--accent);font-size:13px}
+
+  .right{display:flex;flex-direction:column;min-height:0;padding-top:14px}
+  .dephead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:10px}
+  .tabs{display:flex;gap:6px;min-width:0;margin-left:-10px}
+  .tab{background:transparent;border:0;color:var(--muted);font:inherit;font-size:18px;font-weight:500;
+    padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:none;transition:background .3s,color .3s}
+  .tab.on{background:#223042;color:var(--text)}
+  .tab em{font-style:normal;font-size:14px;color:var(--accent);margin-left:6px}
+  .single .tab{cursor:default;background:transparent;padding-left:10px}
+  .dephead span{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
+  .dephead span.err{color:var(--bad)}
+  .rot{height:2px;background:var(--line);border-radius:2px;margin:6px 0 2px;overflow:hidden}
+  .rot i{display:block;height:100%;width:0;background:var(--accent);opacity:.5}
+  #deps{flex:1;overflow:hidden}
+  .dep{display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .dep:last-child{border-bottom:0}
+  .line{font-weight:700;font-size:21px;text-align:center;border-radius:9px;padding:5px 0;color:#fff;background:#555}
+  .tram{background:#7a0603}.bus{background:#007da8}.trol{background:#80166f}
+  .train{background:#1a3e8c}.ferry{background:#00a1b8}.fun{background:#9b6b2f}
+  .mA{background:#00a562}.mB{background:#f8b322;color:#1b1b1b}.mC{background:#cf003d}
+  .night{background:#000;border:2px solid #3a4652;padding:3px 0}
+  .head{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:14px;color:var(--muted);margin-top:2px}
+  .sub s{opacity:.7}
+  .rc{text-align:right}
+  .dl{display:block;font-size:14px;font-weight:600;margin-top:1px;white-space:nowrap}
+  .dl.warn{color:var(--warn)} .dl.bad{color:var(--bad)}
+  .dl.ok{color:var(--ok);font-weight:400;opacity:.8} .dl.na{color:var(--muted);font-weight:400;opacity:.7}
+  .min{font-size:27px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .min small{font-size:15px;font-weight:400;color:var(--muted)}
+  .now{color:var(--ok)}
+  .hurry .min{color:var(--warn)}
+  .empty{color:var(--muted);font-size:18px;padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="left">
+    <div class="card clock">
+      <div class="time"><span id="hm">--:--</span><span class="sec" id="ss">--</span></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="card weather">
+      <div class="wnow">
+        <div class="wicon" id="wicon">⏳</div>
+        <div>
+          <div class="wtemp" id="wtemp">--°</div>
+          <div class="wdesc" id="wdesc">Načítám počasí…</div>
+        </div>
+      </div>
+      <div class="wmeta" id="wmeta"></div>
+      <div class="wmeta" id="wday"></div>
+      <div class="hours" id="hours"></div>
+    </div>
+  </div>
+  <div class="card right">
+    <div class="dephead"><div class="tabs" id="tabs"></div><span id="depstatus">načítám…</span></div>
+    <div class="rot" id="rot"><i id="rotbar"></i></div>
+    <div id="deps"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Nastavení přes parametry v URL =====
+   ?token=   Golemio API klíč (bez něj běží ukázková data)
+   &walk=    kolik minut jdeš na zastávku – spoje, které nestihneš, se skryjí
+   &rotate=  po kolika sekundách se záložky samy přepínají (výchozí 20, 0 = vypnuto)
+   &lat= &lon=  poloha pro počasí
+   &dim=0    vypne noční ztlumení (22–6 h)
+
+   Výchozí záložky (směr Praha):
+     Nučice, nádraží – U1650Z301 vlak S6, U1650Z2 bus 308/311 (stan. B), U1650Z401 náhradní bus XS6
+                       filtr cíle: Praha / Smíchov / Zličín (vlak jede z jednoho nástupiště oběma směry)
+     Rudná, škola    – U1648Z2 stanoviště B: 307, 308, 311, 358 → Zličín, 380 → Vypich, 952 → Řepy
+
+   Vlastní jediná záložka místo výchozích:
+   &stop=  název zastávky podle PID (víc oddělit "|")   nebo   &ids=  GTFS id nástupišť
+   &dir=   jen spoje, jejichž cíl obsahuje některé slovo (oddělit "|")
+   &title= nadpis záložky
+*/
+const P = new URLSearchParams(location.search);
+const split = v => (v || '').split('|').map(s => s.trim()).filter(Boolean);
+const CFG = {
+  token:  P.get('token') || '',
+  walk:   Math.max(0, +P.get('walk') || 0),
+  rotate: P.has('rotate') ? Math.max(0, +P.get('rotate') || 0) : 20,
+  lat:    +(P.get('lat') || 50.0242),
+  lon:    +(P.get('lon') || 14.2248),
+  dim:    P.get('dim') !== '0',
+};
+const custom = P.has('stop') || P.has('ids');
+const TABS = (custom ? [{
+    name: P.get('title') || split(P.get('stop')).join(' · ') || 'Odjezdy',
+    stops: split(P.get('stop')), ids: split(P.get('ids')), dir: split(P.get('dir')), dirLabel: '',
+  }] : [
+    {name:'Nučice, nádraží', ids:['U1650Z301','U1650Z2','U1650Z401'], stops:[], dir:['Praha','Smíchov','Zličín'], dirLabel:'směr Praha', demo:'nucice'},
+    {name:'Rudná, škola',    ids:['U1648Z2'],                         stops:[], dir:[],                          dirLabel:'směr Praha', demo:'rudna'},
+  ]).map(t => ({...t, deps:[], err:'', lastOk:0}));
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- škálování na libovolný displej ---------- */
+function fit(){
+  const s = Math.min(innerWidth / 1024, innerHeight / 600);
+  const app = $('app');
+  app.style.transform = `scale(${s})`;
+  app.style.left = (innerWidth - 1024 * s) / 2 + 'px';
+  app.style.top  = (innerHeight - 600 * s) / 2 + 'px';
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- hodiny + přepínání záložek ---------- */
+let active = 0, rotCount = 0, pauseUntil = 0;
+const rotating = () => TABS.length > 1 && CFG.rotate > 0 && Date.now() > pauseUntil;
+
+function tick(){
+  const d = new Date();
+  $('hm').textContent = d.getHours() + ':' + pad(d.getMinutes());
+  $('ss').textContent = pad(d.getSeconds());
+  $('date').textContent = d.toLocaleDateString('cs-CZ', {weekday:'long', day:'numeric', month:'long'});
+  const h = d.getHours();
+  document.body.classList.toggle('dim', CFG.dim && (h >= 22 || h < 6));
+  if(rotating() && ++rotCount >= CFG.rotate){ rotCount = 0; active = (active + 1) % TABS.length; }
+  renderDeps();
+}
+
+// klepnutí na záložku (pokud Hub pustí dotyk do stránky) – přepne a na minutu zastaví rotaci
+$('tabs').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.tab'); if(!b) return;
+  active = +b.dataset.i; rotCount = 0; pauseUntil = Date.now() + 60000; renderDeps();
+});
+
+/* ---------- počasí (Open-Meteo, bez klíče) ---------- */
+const WMO = {
+  0:['Jasno','☀️','🌙'], 1:['Skoro jasno','🌤️','🌙'], 2:['Polojasno','⛅','☁️'], 3:['Zataženo','☁️'],
+  45:['Mlha','🌫️'], 48:['Mlha s námrazou','🌫️'],
+  51:['Slabé mrholení','🌦️'], 53:['Mrholení','🌦️'], 55:['Silné mrholení','🌧️'],
+  56:['Mrznoucí mrholení','🌧️'], 57:['Mrznoucí mrholení','🌧️'],
+  61:['Slabý déšť','🌦️'], 63:['Déšť','🌧️'], 65:['Silný déšť','🌧️'],
+  66:['Mrznoucí déšť','🌧️'], 67:['Mrznoucí déšť','🌧️'],
+  71:['Slabé sněžení','🌨️'], 73:['Sněžení','🌨️'], 75:['Silné sněžení','❄️'], 77:['Sněhová zrna','🌨️'],
+  80:['Přeháňky','🌦️'], 81:['Přeháňky','🌧️'], 82:['Prudké přeháňky','⛈️'],
+  85:['Sněhové přeháňky','🌨️'], 86:['Sněhové přeháňky','❄️'],
+  95:['Bouřka','⛈️'], 96:['Bouřka s kroupami','⛈️'], 99:['Bouřka s kroupami','⛈️'],
+};
+const wx = (code, isDay = 1) => { const w = WMO[code] || ['—','🌡️']; return {t:w[0], i:(!isDay && w[2]) ? w[2] : w[1]}; };
+
+async function loadWeather(){
+  try{
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CFG.lat}&longitude=${CFG.lon}`
+      + `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day`
+      + `&hourly=temperature_2m,weather_code,precipitation_probability,is_day`
+      + `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max`
+      + `&timezone=auto&forecast_days=2`;
+    const r = await fetch(u);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const c = j.current, w = wx(c.weather_code, c.is_day);
+    $('wicon').textContent = w.i;
+    $('wtemp').textContent = Math.round(c.temperature_2m) + '°';
+    $('wdesc').textContent = w.t;
+    $('wmeta').textContent = `Pocitově ${Math.round(c.apparent_temperature)}° · vítr ${Math.round(c.wind_speed_10m)} km/h`;
+    $('wday').textContent  = `Dnes ${Math.round(j.daily.temperature_2m_max[0])}° / ${Math.round(j.daily.temperature_2m_min[0])}°`
+      + ` · srážky ${j.daily.precipitation_probability_max[0] ?? 0} %`;
+    const nowH = c.time.slice(0, 13);
+    let i = j.hourly.time.findIndex(t => t.slice(0, 13) > nowH); if(i < 0) i = 0;
+    let html = '';
+    for(let k = 0; k < 5; k++){
+      const n = i + k * 2; if(n >= j.hourly.time.length) break;
+      const hw = wx(j.hourly.weather_code[n], j.hourly.is_day[n]);
+      const pp = j.hourly.precipitation_probability[n];
+      html += `<div class="h">${+j.hourly.time[n].slice(11,13)}:00<i>${hw.i}</i><b>${Math.round(j.hourly.temperature_2m[n])}°</b>`
+        + `<small>${pp >= 20 ? pp + ' %' : '&nbsp;'}</small></div>`;
+    }
+    $('hours').innerHTML = html;
+  }catch(e){
+    console.error(e);
+    $('wdesc').textContent = 'Počasí nedostupné';
+  }
+}
+
+/* ---------- MHD (Golemio / PID) ---------- */
+const demo = !CFG.token;
+
+function typeClass(d){
+  if(d.night) return 'night';
+  if(d.type === 1) return 'm' + String(d.line).toUpperCase();
+  return {0:'tram', 2:'train', 3:'bus', 4:'ferry', 7:'fun', 11:'trol'}[d.type] || 'bus';
+}
+
+// ukázková data (vymyšlené časy) – pravidelný "jízdní řád" odvozený z aktuálního času
+const DEMO = {
+  nucice: [['S6',2,'Praha-Smíchov',30,4,'1'],['S6',2,'Beroun',30,19,'2'],
+           ['308',3,'Zličín',30,12,'B'],['311',3,'Zličín',60,27,'B']],
+  rudna:  [['307',3,'Zličín',30,3,'B'],['308',3,'Zličín',30,17,'B'],['311',3,'Zličín',60,24,'B'],
+           ['358',3,'Zličín',60,41,'B'],['380',3,'Vypich',60,9,'B'],['952',3,'Sídliště Řepy',120,55,'B']],
+};
+function demoDeps(key){
+  const L = DEMO[key] || [], base = Math.floor(Date.now() / 60000), out = [];
+  for(let k = 0; k < 90; k++) for(const [line,type,head,p,ph,plat] of L)
+    if((base + k + ph) % p === 0){
+      const sched = (base + k) * 60000 + 30000, r = ((base + k + ph) / p + ph) % 5;
+      const delay = r === 0 ? 6 : r === 1 ? 2 : r === 3 ? null : 0;   // null = spoj bez online dat
+      out.push({line, type, head, plat, sched, delay, t: sched + (delay || 0) * 60000});
+    }
+  return out;
+}
+
+async function loadTab(tab){
+  if(demo){ tab.deps = demoDeps(tab.demo); return; }
+  const q = new URLSearchParams({minutesAfter: 90, limit: 30});
+  if(tab.ids.length) tab.ids.forEach(id => q.append('ids[]', id));
+  else tab.stops.forEach(s => q.append('names[]', s));
+  try{
+    const r = await fetch('https://api.golemio.cz/v2/pid/departureboards?' + q, {headers:{'X-Access-Token': CFG.token}});
+    if(r.status === 401 || r.status === 403) throw new Error('neplatný token Golemio');
+    if(r.status === 404) throw new Error('zastávka nenalezena');
+    if(!r.ok) throw new Error('chyba ' + r.status);
+    const j = await r.json();
+    tab.deps = (j.departures || []).map(d => ({
+      line: d.route?.short_name, type: d.route?.type, night: d.route?.is_night,
+      head: d.trip?.headsign,
+      t: Date.parse(d.departure_timestamp?.predicted || d.departure_timestamp?.scheduled),
+      sched: Date.parse(d.departure_timestamp?.scheduled),
+      // zpoždění z online polohy vozidla; null = spoj zatím nemá online data (např. ještě nevyjel)
+      delay: d.delay?.is_available
+        ? Math.round((d.delay.seconds ?? d.delay.minutes * 60) / 60) : null,
+      plat: d.stop?.platform_code || '',
+    }));
+    tab.err = ''; tab.lastOk = Date.now();
+  }catch(e){
+    console.error(e);
+    tab.err = e.message === 'Failed to fetch' ? 'MHD nedostupné (síť)' : e.message;
+  }
+}
+async function loadDeps(){ await Promise.all(TABS.map(loadTab)); renderDeps(); }
+
+const dirOk = (tab, d) => !tab.dir.length || tab.dir.some(w => String(d.head || '').toLowerCase().includes(w.toLowerCase()));
+function visible(tab, now){
+  const walkMs = CFG.walk * 60000;
+  return tab.deps.filter(d => dirOk(tab, d) && d.t - now >= walkMs - 30000).sort((a, b) => a.t - b.t);
+}
+const minsTo = (d, now) => Math.floor((d.t - now) / 60000);
+
+function renderDeps(){
+  const now = Date.now(), tab = TABS[active];
+
+  // záložky – u neaktivní je vidět, za kolik jede nejbližší spoj
+  $('tabs').className = 'tabs' + (TABS.length > 1 ? '' : ' single');
+  $('tabs').innerHTML = TABS.map((t, i) => {
+    const n = visible(t, now)[0], m = n ? minsTo(n, now) : null;
+    const hint = TABS.length > 1 && i !== active && m !== null ? `<em>${m <= 0 ? 'teď' : m + ' min'}</em>` : '';
+    return `<button class="tab${i === active ? ' on' : ''}" data-i="${i}">${esc(t.name)}${hint}</button>`;
+  }).join('');
+
+  // ukazatel do dalšího přepnutí
+  $('rot').style.visibility = rotating() ? 'visible' : 'hidden';
+  $('rotbar').style.width = rotating() ? (rotCount / CFG.rotate * 100) + '%' : '0';
+
+  const list = visible(tab, now).slice(0, 8);
+  $('deps').innerHTML = list.length ? list.map(d => {
+    const m = minsTo(d, now);
+    const mins = m <= 0 ? '<span class="now">teď</span>' : `${m}<small> min</small>`;
+    const fmt = ts => new Date(ts).toLocaleTimeString('cs-CZ', {hour:'numeric', minute:'2-digit'});
+    // jízdní řád přeškrtnutý + skutečný odjezd, když se liší
+    const at = d.delay && d.sched && fmt(d.sched) !== fmt(d.t) ? `<s>${fmt(d.sched)}</s> ${fmt(d.t)}` : fmt(d.t);
+    const dl = d.delay == null ? '<span class="dl na">bez online dat</span>'
+      : d.delay >= 5 ? `<span class="dl bad">+${d.delay} min</span>`
+      : d.delay > 0  ? `<span class="dl warn">+${d.delay} min</span>`
+      : d.delay < 0  ? `<span class="dl ok">${d.delay} min</span>`
+      : '<span class="dl ok">včas</span>';
+    const hurry = CFG.walk && m <= CFG.walk + 1 ? ' hurry' : '';
+    return `<div class="dep${hurry}"><div class="line ${typeClass(d)}">${esc(d.line)}</div>`
+      + `<div><div class="head">${esc(d.head)}</div><div class="sub">${at}${d.plat ? ' · nást. ' + esc(d.plat) : ''}</div></div>`
+      + `<div class="rc"><div class="min">${mins}</div>${dl}</div></div>`;
+  }).join('') : `<div class="empty">${tab.err ? 'Odjezdy se nepodařilo načíst' : (tab.lastOk || demo ? 'Žádné odjezdy v příštích 90 minutách' : '')}</div>`;
+
+  const st = $('depstatus'), dl = tab.dirLabel ? tab.dirLabel + ' · ' : '';
+  st.className = tab.err ? 'err' : '';
+  st.textContent = tab.err ? '⚠ ' + tab.err
+    : demo ? dl + 'ukázková data'
+    : tab.lastOk ? dl + 'živě ' + new Date(tab.lastOk).toLocaleTimeString('cs-CZ', {hour:'numeric', minute:'2-digit'})
+    : 'načítám…';
+}
+
+/* ---------- smyčky ---------- */
+tick(); loadWeather(); loadDeps();
+setInterval(tick, 1000);
+setInterval(loadDeps, 30 * 1000);
+setInterval(loadWeather, 15 * 60 * 1000);
+setTimeout(() => location.reload(), 6 * 3600 * 1000); // čerstvý start jednou za 6 h
+</script>
+</body>
+</html>
