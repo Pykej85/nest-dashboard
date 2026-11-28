@@ -1,0 +1,412 @@
+{
+ "source": "https://rytirikladno.cz/matches/1/ical",
+ "updated": "2026-11-28T11:03:59Z",
+ "matches": [
+  {
+   "start": "2026-08-13T15:00:00Z",
+   "summary": "Bílí Tygři Liberec - Rytíři Kladno",
+   "location": "Liberec",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-08-21T17:30:00Z",
+   "summary": "Adler Mannheim - Rytíři Kladno",
+   "location": "Herisau, Švýcarsko",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-08-22T15:30:00Z",
+   "summary": "Rytíři Kladno - HC Davos",
+   "location": "Herisau, Švýcarsko",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-09-01T15:00:00Z",
+   "summary": "HC Energie Karlovy Vary - Rytíři Kladno",
+   "location": "Karlovy Vary",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-09-03T16:00:00Z",
+   "summary": "Rytíři Kladno - HC Sparta Praha",
+   "location": "Kladno",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-09-10T15:30:00Z",
+   "summary": "BK Mladá Boleslav - Rytíři Kladno",
+   "location": "Mladá Boleslav",
+   "competition": "Přípravné zápasy",
+   "round": ""
+  },
+  {
+   "start": "2026-09-16T15:30:00Z",
+   "summary": "HC VÍTKOVICE RIDERA - Rytíři Kladno",
+   "location": "Ostrava, MUSTANG ARÉNA",
+   "competition": "Extraliga",
+   "round": "1. kolo"
+  },
+  {
+   "start": "2026-09-18T16:00:00Z",
+   "summary": "Rytíři Kladno - HC Sparta Praha",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "2. kolo"
+  },
+  {
+   "start": "2026-09-20T15:00:00Z",
+   "summary": "Bílí Tygři Liberec - Rytíři Kladno",
+   "location": "Liberec, Home Credit Arena",
+   "competition": "Extraliga",
+   "round": "3. kolo"
+  },
+  {
+   "start": "2026-09-25T16:00:00Z",
+   "summary": "Rytíři Kladno - HC ŠKODA PLZEŇ",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "4. kolo"
+  },
+  {
+   "start": "2026-09-27T14:00:00Z",
+   "summary": "Rytíři Kladno - HC Olomouc",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "5. kolo"
+  },
+  {
+   "start": "2026-09-29T15:00:00Z",
+   "summary": "HC Oceláři Třinec - Rytíři Kladno",
+   "location": "Třinec, WERK ARENA",
+   "competition": "Extraliga",
+   "round": "6. kolo"
+  },
+  {
+   "start": "2026-10-02T16:00:00Z",
+   "summary": "Rytíři Kladno - Mountfield HK, a.s.",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "7. kolo"
+  },
+  {
+   "start": "2026-10-04T15:30:00Z",
+   "summary": "HC Litvínov - Rytíři Kladno",
+   "location": "Litvínov, Zimní stadion Ivana Hlinky",
+   "competition": "Extraliga",
+   "round": "8. kolo"
+  },
+  {
+   "start": "2026-10-09T16:00:00Z",
+   "summary": "Rytíři Kladno - BK Mladá Boleslav",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "9. kolo"
+  },
+  {
+   "start": "2026-10-11T15:00:00Z",
+   "summary": "HC Energie Karlovy Vary - Rytíři Kladno",
+   "location": "Karlovy Vary, Mattoni Arena",
+   "competition": "Extraliga",
+   "round": "10. kolo"
+  },
+  {
+   "start": "2026-10-16T16:00:00Z",
+   "summary": "Rytíři Kladno - HC KOMETA BRNO",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "11. kolo"
+  },
+  {
+   "start": "2026-10-18T15:00:00Z",
+   "summary": "HC Motor České Budějovice - Rytíři Kladno",
+   "location": "České Budějovice, Budvar aréna",
+   "competition": "Extraliga",
+   "round": "12. kolo"
+  },
+  {
+   "start": "2026-10-23T16:00:00Z",
+   "summary": "Rytíři Kladno - HC DYNAMO PARDUBICE",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "13. kolo"
+  },
+  {
+   "start": "2026-10-25T15:00:00Z",
+   "summary": "Rytíři Kladno - HC VÍTKOVICE RIDERA",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "14. kolo"
+  },
+  {
+   "start": "2026-10-27T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Sparta Praha",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "15. kolo"
+  },
+  {
+   "start": "2026-10-30T17:00:00Z",
+   "summary": "Rytíři Kladno - Bílí Tygři Liberec",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "16. kolo"
+  },
+  {
+   "start": "2026-11-01T15:30:00Z",
+   "summary": "HC ŠKODA PLZEŇ - Rytíři Kladno",
+   "location": "Plzeň, LOGSPEED CZ Aréna",
+   "competition": "Extraliga",
+   "round": "17. kolo"
+  },
+  {
+   "start": "2026-11-13T17:00:00Z",
+   "summary": "HC Olomouc - Rytíři Kladno",
+   "location": "Olomouc, Zimní stadion",
+   "competition": "Extraliga",
+   "round": "18. kolo"
+  },
+  {
+   "start": "2026-11-15T15:00:00Z",
+   "summary": "Rytíři Kladno - HC Oceláři Třinec",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "19. kolo"
+  },
+  {
+   "start": "2026-11-20T17:00:00Z",
+   "summary": "Mountfield HK, a.s. - Rytíři Kladno",
+   "location": "Hradec Králové, ČPP ARÉNA",
+   "competition": "Extraliga",
+   "round": "20. kolo"
+  },
+  {
+   "start": "2026-11-22T15:00:00Z",
+   "summary": "Rytíři Kladno - HC Litvínov",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "21. kolo"
+  },
+  {
+   "start": "2026-11-24T16:30:00Z",
+   "summary": "BK Mladá Boleslav - Rytíři Kladno",
+   "location": "Mladá Boleslav, ŠKOENERGO Aréna",
+   "competition": "Extraliga",
+   "round": "22. kolo"
+  },
+  {
+   "start": "2026-11-27T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Energie Karlovy Vary",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "23. kolo"
+  },
+  {
+   "start": "2026-11-29T17:00:00Z",
+   "summary": "HC KOMETA BRNO - Rytíři Kladno",
+   "location": "Brno, Winning Group Arena",
+   "competition": "Extraliga",
+   "round": "24. kolo"
+  },
+  {
+   "start": "2026-12-04T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Motor České Budějovice",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "25. kolo"
+  },
+  {
+   "start": "2026-12-06T14:00:00Z",
+   "summary": "HC DYNAMO PARDUBICE - Rytíři Kladno",
+   "location": "Pardubice, enteria arena",
+   "competition": "Extraliga",
+   "round": "26. kolo"
+  },
+  {
+   "start": "2026-12-17T16:30:00Z",
+   "summary": "HC VÍTKOVICE RIDERA - Rytíři Kladno",
+   "location": "Ostrava, MUSTANG ARÉNA",
+   "competition": "Extraliga",
+   "round": "27. kolo"
+  },
+  {
+   "start": "2026-12-20T15:00:00Z",
+   "summary": "HC Sparta Praha - Rytíři Kladno",
+   "location": "Praha, O2 arena",
+   "competition": "Extraliga",
+   "round": "28. kolo"
+  },
+  {
+   "start": "2026-12-22T17:00:00Z",
+   "summary": "Bílí Tygři Liberec - Rytíři Kladno",
+   "location": "Liberec, Home Credit Arena",
+   "competition": "Extraliga",
+   "round": "29. kolo"
+  },
+  {
+   "start": "2026-12-26T15:00:00Z",
+   "summary": "Rytíři Kladno - HC ŠKODA PLZEŇ",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "30. kolo"
+  },
+  {
+   "start": "2026-12-28T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Olomouc",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "31. kolo"
+  },
+  {
+   "start": "2026-12-30T16:00:00Z",
+   "summary": "HC Oceláři Třinec - Rytíři Kladno",
+   "location": "Třinec, WERK ARENA",
+   "competition": "Extraliga",
+   "round": "32. kolo"
+  },
+  {
+   "start": "2027-01-03T15:00:00Z",
+   "summary": "Rytíři Kladno - Mountfield HK, a.s.",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "33. kolo"
+  },
+  {
+   "start": "2027-01-08T16:30:00Z",
+   "summary": "HC Litvínov - Rytíři Kladno",
+   "location": "Litvínov, Zimní stadion Ivana Hlinky",
+   "competition": "Extraliga",
+   "round": "34. kolo"
+  },
+  {
+   "start": "2027-01-10T15:00:00Z",
+   "summary": "Rytíři Kladno - BK Mladá Boleslav",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "35. kolo"
+  },
+  {
+   "start": "2027-01-15T17:00:00Z",
+   "summary": "HC Energie Karlovy Vary - Rytíři Kladno",
+   "location": "Karlovy Vary, Mattoni Arena",
+   "competition": "Extraliga",
+   "round": "36. kolo"
+  },
+  {
+   "start": "2027-01-17T15:00:00Z",
+   "summary": "Rytíři Kladno - HC KOMETA BRNO",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "37. kolo"
+  },
+  {
+   "start": "2027-01-22T16:30:00Z",
+   "summary": "HC Motor České Budějovice - Rytíři Kladno",
+   "location": "České Budějovice, Budvar aréna",
+   "competition": "Extraliga",
+   "round": "38. kolo"
+  },
+  {
+   "start": "2027-01-24T15:00:00Z",
+   "summary": "Rytíři Kladno - HC DYNAMO PARDUBICE",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "39. kolo"
+  },
+  {
+   "start": "2027-01-26T17:00:00Z",
+   "summary": "Rytíři Kladno - HC VÍTKOVICE RIDERA",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "40. kolo"
+  },
+  {
+   "start": "2027-01-29T17:30:00Z",
+   "summary": "HC Sparta Praha - Rytíři Kladno",
+   "location": "Praha, O2 arena",
+   "competition": "Extraliga",
+   "round": "41. kolo"
+  },
+  {
+   "start": "2027-01-31T15:00:00Z",
+   "summary": "Rytíři Kladno - Bílí Tygři Liberec",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "42. kolo"
+  },
+  {
+   "start": "2027-02-02T16:30:00Z",
+   "summary": "HC ŠKODA PLZEŇ - Rytíři Kladno",
+   "location": "Plzeň, LOGSPEED CZ Aréna",
+   "competition": "Extraliga",
+   "round": "43. kolo"
+  },
+  {
+   "start": "2027-02-05T17:00:00Z",
+   "summary": "HC Olomouc - Rytíři Kladno",
+   "location": "Olomouc, Zimní stadion",
+   "competition": "Extraliga",
+   "round": "44. kolo"
+  },
+  {
+   "start": "2027-02-07T15:00:00Z",
+   "summary": "Rytíři Kladno - HC Oceláři Třinec",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "45. kolo"
+  },
+  {
+   "start": "2027-02-17T17:00:00Z",
+   "summary": "Mountfield HK, a.s. - Rytíři Kladno",
+   "location": "Hradec Králové, ČPP ARÉNA",
+   "competition": "Extraliga",
+   "round": "46. kolo"
+  },
+  {
+   "start": "2027-02-19T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Litvínov",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "47. kolo"
+  },
+  {
+   "start": "2027-02-21T15:00:00Z",
+   "summary": "BK Mladá Boleslav - Rytíři Kladno",
+   "location": "Mladá Boleslav, ŠKOENERGO Aréna",
+   "competition": "Extraliga",
+   "round": "48. kolo"
+  },
+  {
+   "start": "2027-02-26T17:00:00Z",
+   "summary": "Rytíři Kladno - HC Energie Karlovy Vary",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "49. kolo"
+  },
+  {
+   "start": "2027-02-28T16:00:00Z",
+   "summary": "HC KOMETA BRNO - Rytíři Kladno",
+   "location": "Brno, Winning Group Arena",
+   "competition": "Extraliga",
+   "round": "50. kolo"
+  },
+  {
+   "start": "2027-03-02T16:30:00Z",
+   "summary": "Rytíři Kladno - HC Motor České Budějovice",
+   "location": "Kladno, ČEZ STADION Kladno",
+   "competition": "Extraliga",
+   "round": "51. kolo"
+  },
+  {
+   "start": "2027-03-05T16:30:00Z",
+   "summary": "HC DYNAMO PARDUBICE - Rytíři Kladno",
+   "location": "Pardubice, enteria arena",
+   "competition": "Extraliga",
+   "round": "52. kolo"
+  }
+ ]
+}
