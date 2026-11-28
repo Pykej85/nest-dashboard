@@ -18,6 +18,7 @@
   #app{position:absolute;top:0;left:0;width:1024px;height:600px;transform-origin:0 0;
     display:grid;grid-template-columns:410px 1fr;gap:16px;padding:20px;transition:opacity 2s}
   body.dim #app{opacity:.55}
+  body.off #app{opacity:0}
   .card{background:var(--panel);border-radius:22px;padding:20px 24px}
   .left{display:flex;flex-direction:column;gap:16px;min-height:0}
 
@@ -70,6 +71,30 @@
   .now{color:var(--ok)}
   .hurry .min{color:var(--warn)}
   .empty{color:var(--muted);font-size:18px;padding:30px 0;text-align:center}
+
+  /* záložka Sport */
+  .sp h3{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:.6px;text-transform:uppercase;margin:4px 0 2px}
+  .sp h3.f1h{margin-top:12px}
+  .mt{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+  .mt:last-of-type{border-bottom:0}
+  .mt .d{font-size:14px;color:var(--muted);line-height:1.25}
+  .mt .d b{display:block;color:var(--text);font-size:17px;font-weight:600}
+  .mt .d b.today{color:var(--ok)}
+  .mt .o{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mt .o small{display:block;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+  .mt .tm{font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+  .mt .tm.live{color:var(--bad)}
+  .ha{font-size:12px;font-weight:600;padding:1px 7px;border-radius:6px;margin-right:6px;vertical-align:2px}
+  .ha.home{background:#16351f;color:var(--ok)} .ha.away{background:#223042;color:var(--accent)}
+  .f1{background:#1b2230;border-radius:14px;padding:10px 14px}
+  .f1 .rn{font-size:19px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .f1 .rn span{font-size:14px;color:var(--accent);font-weight:500;white-space:nowrap}
+  .f1 .loc{font-size:13px;color:var(--muted)}
+  .ses{display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)}
+  .ses div.past{opacity:.4}
+  .ses b{display:block;color:var(--text);font-size:15px;font-weight:600}
+  .ses div.race b{color:var(--warn)}
+  .f1n{font-size:14px;color:var(--muted);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -105,7 +130,9 @@
    &walk=    kolik minut jdeš na zastávku – spoje, které nestihneš, se skryjí
    &rotate=  po kolika sekundách se záložky samy přepínají (výchozí 20, 0 = vypnuto)
    &lat= &lon=  poloha pro počasí
-   &dim=0    vypne noční ztlumení (22–6 h)
+   &dim=22-6 hodiny ztlumení (0 = nikdy)
+   &off=23-6 hodiny černé obrazovky (0 = nikdy) – záloha, normálně v noci dashboard vypne hlídač watch.py
+   &sport=0  skryje záložku Sport
 
    Výchozí záložky (směr Praha):
      Nučice, nádraží – U1650Z301 vlak S6, U1650Z2 bus 308/311 (stan. B), U1650Z401 náhradní bus XS6
@@ -125,8 +152,11 @@ const CFG = {
   rotate: P.has('rotate') ? Math.max(0, +P.get('rotate') || 0) : 20,
   lat:    +(P.get('lat') || 50.0242),
   lon:    +(P.get('lon') || 14.2248),
-  dim:    P.get('dim') !== '0',
+  dim:    hours(P.get('dim') ?? '22-6'),   // ztlumení, "0" = nikdy
+  off:    hours(P.get('off') ?? '23-6'),   // černá obrazovka, "0" = nikdy
 };
+function hours(v){ const m = /^(\d{1,2})-(\d{1,2})$/.exec(v || ''); return m ? [+m[1], +m[2]] : null; }
+function inHours(r, h){ return !!r && (r[0] <= r[1] ? h >= r[0] && h < r[1] : h >= r[0] || h < r[1]); }
 const custom = P.has('stop') || P.has('ids');
 const TABS = (custom ? [{
     name: P.get('title') || split(P.get('stop')).join(' · ') || 'Odjezdy',
@@ -134,7 +164,9 @@ const TABS = (custom ? [{
   }] : [
     {name:'Nučice, nádraží', ids:['U1650Z301','U1650Z2','U1650Z401'], stops:[], dir:['Praha','Smíchov','Zličín'], dirLabel:'směr Praha', demo:'nucice'},
     {name:'Rudná, škola',    ids:['U1648Z2'],                         stops:[], dir:[],                          dirLabel:'směr Praha', demo:'rudna'},
-  ]).map(t => ({...t, deps:[], err:'', lastOk:0}));
+  ]).map(t => ({...t, kind:'deps', deps:[], err:'', lastOk:0}));
+// záložka Sport (Rytíři Kladno + F1); vypnout přes &sport=0
+if(P.get('sport') !== '0') TABS.push({name:'Sport', kind:'sport', deps:[], err:'', lastOk:0, dirLabel:''});
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -160,7 +192,8 @@ function tick(){
   $('ss').textContent = pad(d.getSeconds());
   $('date').textContent = d.toLocaleDateString('cs-CZ', {weekday:'long', day:'numeric', month:'long'});
   const h = d.getHours();
-  document.body.classList.toggle('dim', CFG.dim && (h >= 22 || h < 6));
+  document.body.classList.toggle('dim', inHours(CFG.dim, h));
+  document.body.classList.toggle('off', inHours(CFG.off, h));
   if(rotating() && ++rotCount >= CFG.rotate){ rotCount = 0; active = (active + 1) % TABS.length; }
   renderDeps();
 }
@@ -274,7 +307,93 @@ async function loadTab(tab){
     tab.err = e.message === 'Failed to fetch' ? 'MHD nedostupné (síť)' : e.message;
   }
 }
-async function loadDeps(){ await Promise.all(TABS.map(loadTab)); renderDeps(); }
+async function loadDeps(){ await Promise.all(TABS.filter(t => t.kind === 'deps').map(loadTab)); renderDeps(); }
+
+/* ---------- Sport: Rytíři Kladno (data/kladno.json z GitHub Actions) + F1 (Jolpica API) ---------- */
+const SP = {kladno:[], kErr:'', f1:[], fErr:'', lastOk:0};
+const GAME_MS = 2.75 * 3600e3;   // jak dlouho po začátku je zápas "živě"
+
+async function loadKladno(){
+  try{
+    const r = await fetch('data/kladno.json?v=' + Math.floor(Date.now() / 600000));
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    SP.kladno = j.matches.map(m => {
+      const [a, b] = m.summary.split(' - ');
+      const home = /kladno/i.test(a || '');
+      const opp = String(home ? b : a).replace(/,?\s*a\.\s?s\.$/i, '').trim();
+      return {...m, t: Date.parse(m.start), home, opp};
+    });
+    SP.kErr = '';
+  }catch(e){ console.error(e); SP.kErr = 'zápasy Kladna nedostupné'; }
+}
+
+const f1ts = o => o && o.date ? Date.parse(o.date + 'T' + (o.time || '12:00:00Z')) : null;
+async function f1races(season){
+  const r = await fetch(`https://api.jolpi.ca/ergast/f1/${season}/races/`);
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return j.MRData.RaceTable.Races || [];
+}
+async function loadF1(){
+  try{
+    const now = Date.now(), cur = await f1races('current');
+    let up = cur.filter(r => f1ts(r) + 3 * 3600e3 > now);
+    if(up.length < 3 && cur.length){          // konec sezony → dotáhnout příští rok
+      try{ up = up.concat(await f1races(+cur[0].season + 1)); }catch(e){}
+    }
+    SP.f1 = up.slice(0, 3); SP.fErr = '';
+  }catch(e){ console.error(e); SP.fErr = 'F1 nedostupné'; }
+}
+async function loadSport(){
+  await Promise.all([loadKladno(), loadF1()]);
+  SP.lastOk = Date.now(); renderDeps();
+}
+
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const fDay  = t => new Date(t).toLocaleDateString('cs-CZ', {weekday:'short', day:'numeric', month:'numeric'});
+const fTime = t => new Date(t).toLocaleTimeString('cs-CZ', {hour:'numeric', minute:'2-digit'});
+const fDayShort = t => new Date(t).toLocaleDateString('cs-CZ', {weekday:'short'});
+
+function sportHint(now){
+  if(SP.kladno.some(m => m.t <= now && now < m.t + GAME_MS)) return 'živě';
+  if(SP.kladno.some(m => m.t > now && sameDay(m.t, now))) return 'dnes';
+  const r = SP.f1[0]; if(r && sameDay(f1ts(r), now)) return 'F1 dnes';
+  return '';
+}
+
+function renderSport(now){
+  const games = SP.kladno.filter(m => m.t + GAME_MS > now).slice(0, 4);
+  let h = '<div class="sp"><h3>🏒 Rytíři Kladno</h3>';
+  h += games.length ? games.map(m => {
+    const live = m.t <= now && now < m.t + GAME_MS, today = sameDay(m.t, now);
+    const sub = [m.competition, m.round, m.location.split(',')[0]].filter(Boolean).join(' · ');
+    return `<div class="mt"><div class="d"><b class="${today ? 'today' : ''}">${today ? 'dnes' : fDay(m.t)}</b></div>`
+      + `<div class="o"><span class="ha ${m.home ? 'home' : 'away'}">${m.home ? 'doma' : 'venku'}</span>${esc(m.opp)}<small>${esc(sub)}</small></div>`
+      + `<div class="tm${live ? ' live' : ''}">${live ? 'živě' : fTime(m.t)}</div></div>`;
+  }).join('') : `<div class="empty" style="padding:14px 0">${SP.kErr || 'Žádné naplánované zápasy'}</div>`;
+
+  h += '<h3 class="f1h">🏁 Formule 1</h3>';
+  const r = SP.f1[0];
+  if(r){
+    const loc = r.Circuit?.Location || {};
+    const ses = [['Sprint kv.', r.SprintQualifying], ['Sprint', r.Sprint], ['Kvalifikace', r.Qualifying], ['Závod', r]]
+      .filter(([, o]) => o && o.date);
+    const raceT = f1ts(r), days = Math.ceil((new Date(raceT).setHours(0,0,0,0) - new Date(now).setHours(0,0,0,0)) / 864e5);
+    const when = days <= 0 ? 'dnes' : days === 1 ? 'zítra' : `za ${days} dní`;
+    h += `<div class="f1"><div class="rn">${esc(r.raceName)}<span>${when}</span></div>`
+      + `<div class="loc">${esc([loc.locality, loc.country].filter(Boolean).join(', '))} · ${esc(r.Circuit?.circuitName || '')}</div>`
+      + `<div class="ses">${ses.map(([n, o]) => {
+          const t = f1ts(o), past = t + 2 * 3600e3 < now;
+          return `<div class="${past ? 'past' : ''}${n === 'Závod' ? ' race' : ''}">${n}<b>${fDayShort(t)} ${fTime(t)}</b></div>`;
+        }).join('')}</div></div>`;
+    const more = SP.f1.slice(1).map(x => `${esc(x.raceName.replace(' Grand Prix', ' GP'))} ${fDay(f1ts(x))}`);
+    if(more.length) h += `<div class="f1n">Další: ${more.join(' · ')}</div>`;
+  } else {
+    h += `<div class="empty" style="padding:14px 0">${SP.fErr || 'Sezona skončila, kalendář další ještě není'}</div>`;
+  }
+  return h + '</div>';
+}
 
 const dirOk = (tab, d) => !tab.dir.length || tab.dir.some(w => String(d.head || '').toLowerCase().includes(w.toLowerCase()));
 function visible(tab, now){
@@ -289,14 +408,25 @@ function renderDeps(){
   // záložky – u neaktivní je vidět, za kolik jede nejbližší spoj
   $('tabs').className = 'tabs' + (TABS.length > 1 ? '' : ' single');
   $('tabs').innerHTML = TABS.map((t, i) => {
-    const n = visible(t, now)[0], m = n ? minsTo(n, now) : null;
-    const hint = TABS.length > 1 && i !== active && m !== null ? `<em>${m <= 0 ? 'teď' : m + ' min'}</em>` : '';
+    let hint = '';
+    if(TABS.length > 1 && i !== active){
+      if(t.kind === 'sport'){ const s = sportHint(now); if(s) hint = `<em>${s}</em>`; }
+      else { const n = visible(t, now)[0], m = n ? minsTo(n, now) : null;
+             if(m !== null) hint = `<em>${m <= 0 ? 'teď' : m + ' min'}</em>`; }
+    }
     return `<button class="tab${i === active ? ' on' : ''}" data-i="${i}">${esc(t.name)}${hint}</button>`;
   }).join('');
 
   // ukazatel do dalšího přepnutí
   $('rot').style.visibility = rotating() ? 'visible' : 'hidden';
   $('rotbar').style.width = rotating() ? (rotCount / CFG.rotate * 100) + '%' : '0';
+
+  if(tab.kind === 'sport'){
+    $('deps').innerHTML = renderSport(now);
+    const st = $('depstatus'); st.className = '';
+    st.textContent = SP.lastOk ? 'aktualizováno ' + fTime(SP.lastOk) : 'načítám…';
+    return;
+  }
 
   const list = visible(tab, now).slice(0, 8);
   $('deps').innerHTML = list.length ? list.map(d => {
@@ -325,9 +455,10 @@ function renderDeps(){
 }
 
 /* ---------- smyčky ---------- */
-tick(); loadWeather(); loadDeps();
+tick(); loadWeather(); loadDeps(); loadSport();
 setInterval(tick, 1000);
 setInterval(loadDeps, 30 * 1000);
+setInterval(loadSport, 30 * 60 * 1000);
 setInterval(loadWeather, 15 * 60 * 1000);
 setTimeout(() => location.reload(), 6 * 3600 * 1000); // čerstvý start jednou za 6 h
 </script>
