@@ -39,15 +39,15 @@
   .h b{display:block;color:var(--text);font-size:19px;font-weight:500}
   .h small{display:block;color:var(--accent);font-size:13px}
 
-  .right{display:flex;flex-direction:column;min-height:0;padding-top:14px}
+  .right{display:flex;flex-direction:column;min-height:0;min-width:0;padding-top:14px}
   .dephead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:10px}
   .tabs{display:flex;gap:6px;min-width:0;margin-left:-10px}
-  .tab{background:transparent;border:0;color:var(--muted);font:inherit;font-size:18px;font-weight:500;
-    padding:7px 12px;border-radius:999px;white-space:nowrap;cursor:none;transition:background .3s,color .3s}
+  .tab{background:transparent;border:0;color:var(--muted);font:inherit;font-size:17px;font-weight:500;
+    padding:7px 11px;border-radius:999px;white-space:nowrap;cursor:none;transition:background .3s,color .3s}
   .tab.on{background:#223042;color:var(--text)}
   .tab em{font-style:normal;font-size:14px;color:var(--accent);margin-left:6px}
   .single .tab{cursor:default;background:transparent;padding-left:10px}
-  .dephead span{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right}
+  .dephead span{color:var(--muted);font-size:13px;white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .dephead span.err{color:var(--bad)}
   .rot{height:2px;background:var(--line);border-radius:2px;margin:6px 0 2px;overflow:hidden}
   .rot i{display:block;height:100%;width:0;background:var(--accent);opacity:.5}
@@ -424,7 +424,7 @@ function renderDeps(){
   if(tab.kind === 'sport'){
     $('deps').innerHTML = renderSport(now);
     const st = $('depstatus'); st.className = '';
-    st.textContent = SP.lastOk ? 'aktualizováno ' + fTime(SP.lastOk) : 'načítám…';
+    st.textContent = SP.lastOk ? fTime(SP.lastOk) : 'načítám…';
     return;
   }
 
@@ -446,11 +446,11 @@ function renderDeps(){
       + `<div class="rc"><div class="min">${mins}</div>${dl}</div></div>`;
   }).join('') : `<div class="empty">${tab.err ? 'Odjezdy se nepodařilo načíst' : (tab.lastOk || demo ? 'Žádné odjezdy v příštích 90 minutách' : '')}</div>`;
 
-  const st = $('depstatus'), dl = tab.dirLabel ? tab.dirLabel + ' · ' : '';
+  const st = $('depstatus');
   st.className = tab.err ? 'err' : '';
   st.textContent = tab.err ? '⚠ ' + tab.err
-    : demo ? dl + 'ukázková data'
-    : tab.lastOk ? dl + 'živě ' + new Date(tab.lastOk).toLocaleTimeString('cs-CZ', {hour:'numeric', minute:'2-digit'})
+    : demo ? 'ukázka'
+    : tab.lastOk ? '→ Praha · ' + fTime(tab.lastOk)
     : 'načítám…';
 }
 
