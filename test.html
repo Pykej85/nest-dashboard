@@ -67,7 +67,7 @@
   .h small{display:block;color:var(--accent);font-size:14px;margin-top:2px}
 
   /* Odjezdy */
-  .dep{display:grid;grid-template-columns:84px 1fr auto;align-items:center;gap:20px;padding:8px 4px;border-bottom:1px solid var(--line)}
+  .dep{display:grid;grid-template-columns:84px 1fr auto;align-items:center;gap:20px;padding:5px 4px;border-bottom:1px solid var(--line)}
   .dep:last-child{border-bottom:0}
   .line{font-weight:700;font-size:26px;text-align:center;border-radius:10px;padding:5px 0;color:#fff;background:#555}
   .tram{background:#7a0603}.bus{background:#007da8}.trol{background:#80166f}
@@ -78,11 +78,11 @@
   .sub{font-size:16px;color:var(--muted);margin-top:2px}
   .sub s{opacity:.7}
   .rc{text-align:right}
-  .min{font-size:34px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .min{font-size:31px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
   .min small{font-size:17px;font-weight:400;color:var(--muted)}
   .now{color:var(--ok)}
   .hurry .min{color:var(--warn)}
-  .dl{display:block;font-size:16px;font-weight:600;margin-top:1px;white-space:nowrap}
+  .dl{display:block;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap}
   .dl.warn{color:var(--warn)} .dl.bad{color:var(--bad)}
   .dl.ok{color:var(--ok);font-weight:400;opacity:.8} .dl.na{color:var(--muted);font-weight:400;opacity:.7}
 
@@ -92,7 +92,7 @@
   .mt:last-child{border-bottom:0}
   .mt .d{font-size:19px;font-weight:600}
   .mt .d.today{color:var(--ok)}
-  .mt .o{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mt .o{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mt .o small{display:block;font-size:15px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;margin-top:2px}
   .mt .tm{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}
   .mt .tm.live{color:var(--bad)}
@@ -304,7 +304,9 @@ async function loadKladno(){
     SP.kladno = j.matches.map(m => {
       const [a, b] = m.summary.split(' - ');
       const home = /kladno/i.test(a || '');
-      const opp = String(home ? b : a).replace(/,?\s*a\.\s?s\.$/i, '').trim();
+      const opp = String(home ? b : a).replace(/,?\s*a\.\s?s\.$/i, '').trim()
+        // "HC KOMETA BRNO" → "HC Kometa Brno" (zkratky do 3 písmen nechá)
+        .replace(/\p{Lu}{4,}/gu, w => w[0] + w.slice(1).toLowerCase());
       return {...m, t: Date.parse(m.start), home, opp};
     });
     SP.kErr = '';
@@ -356,7 +358,7 @@ function viewWeather(){
   for(let i = 0; i < 5 && i < d.time.length; i++){
     const dw = wx(d.weather_code[i]);
     const label = i === 0 ? 'Dnes' : i === 1 ? 'Zítra' : new Date(d.time[i] + 'T12:00').toLocaleDateString('cs-CZ', {weekday:'long'});
-    days += `<div class="day"><span>${label}</span><i>${dw.i}</i><b>${Math.round(d.temperature_2m_max[i])}°</b>`
+    days += `<div class="day"><span>${label[0].toUpperCase() + label.slice(1)}</span><i>${dw.i}</i><b>${Math.round(d.temperature_2m_max[i])}°</b>`
       + `<span class="lo">${Math.round(d.temperature_2m_min[i])}°</span><span class="pp">💧${d.precipitation_probability_max[i] ?? 0} %</span></div>`;
   }
   const nowH = c.time.slice(0, 13);
