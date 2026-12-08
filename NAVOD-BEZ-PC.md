@@ -31,7 +31,7 @@ nepotřebuješ. Spustíš ji jednou z telefonu a pak telefon klidně vypneš.
 **Co pořád nejde bez nějakého zařízení doma:** Hub si aplikaci neumí spustit sám. Pokud ji ukončíš
 („Hey Google, stop“, pustíš hudbu nebo YouTube) nebo se Hub restartuje (výpadek proudu, aktualizace), je potřeba
 ji znovu spustit jedním ťuknutím v telefonu. Kdo chce i tohle úplně automaticky, potřebuje doma malé zařízení,
-které je pořád zapnuté (Raspberry Pi, krok 5). Cloud to nezvládne: Cast funguje jen v rámci domácí Wi-Fi.
+které je pořád zapnuté: starý Android telefon (krok 5) nebo Raspberry Pi (krok 6). Cloud to nezvládne: Cast funguje jen v rámci domácí Wi-Fi.
 
 ## 1. Zaregistruj Cast aplikaci (jednorázově, 5 USD)
 1. Otevři **https://cast.google.com/publish** a přihlas se svým Google účtem.
@@ -64,9 +64,31 @@ Funguje to ale v Chrome na jakémkoli PC (stačí jednou ťuknout a PC pak klidn
 ## 4. Noc
 Bez dalšího nastavení aplikace běží nonstop a od 23 do 6 je obrazovka černá (ztlumení řeší `index.html`, parametry `dim` a `off`).
 Pokud chceš, aby Hub v noci přešel na své hodiny a zhasl podle vlastního nastavení, přidej do Nastavení `quit=23`.
-Ve 23 h se aplikace sama ukončí. **Ráno ji ale musíš znovu spustit z telefonu** (nebo to udělá Raspberry Pi).
+Ve 23 h se aplikace sama ukončí. **Ráno ji ale musíš znovu spustit z telefonu** (nebo to udělá telefon s hlídačem, krok 5).
 
-## 5. Volitelně: úplná automatika přes Raspberry Pi
+## 5. Automatika podle rozvrhu na starém Android telefonu (Galaxy J3)
+Telefon, na kterém už běží most pro 3D model domu, je pořád zapnutý a na Wi-Fi, takže může dělat hlídače místo PC.
+Hlídač (`watch.py`) v Termuxu každou minutu zkontroluje Hub:
+- **v čase z rozvrhu** a Hub nic nedělá → pustí dashboard (hudbu nebo YouTube nechá doběhnout),
+- **mimo rozvrh** → dashboard vypne a Hub se vrátí na své hodiny nebo zhasne.
+
+Rozvrh se zapisuje třeba takhle: `po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00`. Jde i přes půlnoc (`pá 22:00-1:00`).
+Hub se oslovuje přímo IP adresou (`--host`), protože hledání zařízení v síti na Androidu nefunguje spolehlivě.
+
+Instalace v Termuxu (jednorázově, jde i přes ADB z PC):
+```bash
+pkg install -y python termux-api
+SKIP_CYTHON=1 pip install pychromecast
+mkdir -p ~/nest-dashboard ~/.termux/boot
+# z repozitáře zkopíruj do ~/nest-dashboard: watch.py a android/nastaveni.sh, a do ~/.termux/boot: android/nest-dashboard-boot.sh
+echo "TVŮJ_GOLEMIO_TOKEN" > ~/nest-dashboard/golemio-token.txt
+chmod +x ~/.termux/boot/nest-dashboard-boot.sh
+cd ~/nest-dashboard && . ./nastaveni.sh && python watch.py --host "$HUB_IP" --active "$ROZVRH" --once   # test
+```
+Pak telefon restartuj, nebo spusť `~/.termux/boot/nest-dashboard-boot.sh &`. Rozvrh, IP Hubu a App ID se mění v `~/nest-dashboard/nastaveni.sh`.
+Funguje to hned i bez registrace Cast aplikace (přes DashCast). Po registraci stačí do `nastaveni.sh` doplnit App ID.
+
+## 6. Volitelně: úplná automatika přes Raspberry Pi
 Pokud chceš, aby se dashboard vracel sám i po hudbě, YouTube nebo restartu Hubu, stačí malé zařízení, které je pořád
 zapnuté, například Raspberry Pi Zero 2 W (asi 500 Kč, spotřeba kolem 1 W). Běží na něm stejný `watch.py` jako dřív na PC,
 jen místo DashCastu spouští naši aplikaci.
@@ -96,8 +118,10 @@ zasáhl jen občas (po hudbě nebo restartu), takže už není potřeba DashCast
 | `receiver.html` | vlastní Cast aplikace, drží dashboard na Hubu |
 | `keepalive.png` | malý obrázek pro keep-alive (9minutový trik) |
 | `spustit.html` | spouštěč pro telefon |
-| `watch.py` | hlídač (PC nebo Raspberry Pi), nově s `--app-id` |
+| `watch.py` | hlídač (PC, telefon nebo Raspberry Pi), nově s `--app-id`, `--active` (rozvrh) a `--host` |
 | `pi/nest-dashboard.service` | služba pro Raspberry Pi |
+| `android/nest-dashboard-boot.sh` | automatické spuštění hlídače na telefonu (Termux:Boot) |
+| `android/nastaveni.sh` | IP Hubu, rozvrh a App ID pro telefon |
 
 ## Když něco nejde
 - **Spouštěč píše „Cast tu nejde“:** otevři stránku v Chrome, ne v Samsung Internetu ani Safari.

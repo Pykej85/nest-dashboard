@@ -10,6 +10,9 @@ Spuštění:   pythonw watch.py              (bez okna)
             python3 watch.py --app-id XXXXXXXX   (vlastní Cast aplikace receiver.html místo DashCastu,
                                                   doporučeno – hlavně na Raspberry Pi, viz NAVOD-BEZ-PC.md)
 Volby:      --device "Kuchyně"  --walk 5  --quiet 23-6  --interval 60  --app-id XXXXXXXX
+            --host 192.168.4.113        Hub rovnou podle IP (bez hledání v síti – spolehlivější na Androidu)
+            --active "po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00"
+                                        rozvrh: dashboard jen v těchto časech, mimo ně ho vypne (nahrazuje --quiet)
 Log:        watch.log vedle skriptu.
 
 Běží na Windows i na Linuxu (Raspberry Pi). Potřebuje: pip install pychromecast
@@ -22,6 +25,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import uuid
 
 import pychromecast
 from pychromecast.config import APP_BACKDROP, APP_DASHCAST
@@ -73,8 +77,53 @@ def in_quiet(rng, hour: int) -> bool:
     return a <= hour < b if a <= b else (hour >= a or hour < b)
 
 
-def find_hub(name: str | None):
+DAYS = {"po": 0, "ut": 1, "út": 1, "st": 2, "ct": 3, "čt": 3, "pa": 4, "pá": 4, "so": 5, "ne": 6}
+
+
+def parse_active(spec: str) -> list:
+    """„po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00“ → [(množina dnů, od_min, do_min), …]."""
+    def minutes(t: str) -> int:
+        h, _, m = t.partition(":")
+        return int(h) * 60 + int(m or 0)
+
+    rules = []
+    for part in spec.lower().split(";"):
+        words = part.split()
+        if not words:
+            continue
+        days = set(range(7))
+        if words[0][0].isalpha():
+            a, _, b = words.pop(0).partition("-")
+            a, b = DAYS[a], DAYS[b or a]
+            days = {d % 7 for d in range(a, (b if b >= a else b + 7) + 1)}
+        for w in words:
+            f, t = w.split("-")
+            rules.append((days, minutes(f), minutes(t)))
+    if not rules:
+        raise ValueError("prázdný rozvrh")
+    return rules
+
+
+def in_active(rules, now: datetime.datetime) -> bool:
+    m, wd = now.hour * 60 + now.minute, now.weekday()
+    for days, f, t in rules:
+        if f <= t:
+            if wd in days and f <= m < t:
+                return True
+        elif (wd in days and m >= f) or ((wd - 1) % 7 in days and m < t):  # přes půlnoc
+            return True
+    return False
+
+
+def find_hub(name: str | None, host: str | None = None):
     """Vrátí (hub, browser). Browser (mDNS) musí běžet, dokud jsme připojení – používá ho i pro znovupřipojení."""
+    if host:  # rovnou na IP – bez hledání v síti (mDNS na Androidu/Termuxu nemusí fungovat)
+        info = pychromecast.models.CastInfo(
+            services={pychromecast.models.HostServiceInfo(host, 8009)}, uuid=uuid.uuid5(uuid.NAMESPACE_DNS, host),
+            model_name=None, friendly_name=name or host, host=host, port=8009, cast_type=None, manufacturer=None)
+        hub = pychromecast.get_chromecast_from_cast_info(info, zconf=None, tries=1, timeout=10)
+        hub.wait(timeout=20)
+        return hub, None
     casts, browser = pychromecast.get_chromecasts(timeout=10)
     if name:
         casts = [c for c in casts if c.cast_info.friendly_name == name]
@@ -140,21 +189,25 @@ def main() -> None:
     ap.add_argument("--interval", type=int, default=60)
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--app-id", help="App ID vlastní Cast aplikace (receiver.html); bez něj se použije DashCast")
+    ap.add_argument("--host", help="IP adresa Hubu (přeskočí hledání v síti)")
+    ap.add_argument("--active", help='rozvrh, kdy má dashboard běžet, např. "po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00"')
     a = ap.parse_args()
 
     quiet = None if a.quiet == "0" else tuple(int(x) for x in a.quiet.split("-"))
+    active = parse_active(a.active) if a.active else None
     handlers = [logging.FileHandler(os.path.join(HERE, "watch.log"), encoding="utf-8")]
     if sys.stdout:  # pythonw nemá konzoli
         handlers.append(logging.StreamHandler(sys.stdout))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%d.%m. %H:%M:%S", handlers=handlers)
-    log.info("Hlídač startuje (noc %s, kontrola po %s s, aplikace %s)", a.quiet, a.interval, a.app_id or "DashCast")
+    log.info("Hlídač startuje (%s, kontrola po %s s, aplikace %s)",
+             f"rozvrh {a.active}" if active else f"noc {a.quiet}", a.interval, a.app_id or "DashCast")
     our_app = a.app_id or APP_DASHCAST
 
     hub, browser, dash, last_cast, fails, need_send = None, None, None, 0.0, 0, True
     while True:
         try:
             if hub is None:
-                hub, browser = find_hub(a.device)
+                hub, browser = find_hub(a.device, a.host)
                 if hub is None:
                     log.info("Nest Hub v síti nenalezen – zkusím později")
                     raise LookupError
@@ -166,12 +219,13 @@ def main() -> None:
             st = hub.status
             app = st.app_id if st else None
             name = st.display_name if st else None
-            hour = datetime.datetime.now().hour
+            now = datetime.datetime.now()
+            off = not in_active(active, now) if active else in_quiet(quiet, now.hour)
 
-            if in_quiet(quiet, hour):
+            if off:
                 if app == our_app:
                     hub.quit_app()
-                    log.info("Noc – dashboard vypnut")
+                    log.info("%s – dashboard vypnut", "Mimo rozvrh" if active else "Noc")
             elif app in (None, APP_BACKDROP) or (app == our_app and need_send):
                 if time.time() - last_cast > 45:
                     why = "Dashboard už běží – posílám nastavení znovu" if app == our_app else f"Hub byl nečinný ({name or 'nic'})"
@@ -193,7 +247,8 @@ def main() -> None:
             if fails >= 3 and hub is not None:
                 try:
                     hub.disconnect(timeout=5)
-                    browser.stop_discovery()
+                    if browser:
+                        browser.stop_discovery()
                 except Exception:
                     pass
                 hub, browser, fails = None, None, 0
