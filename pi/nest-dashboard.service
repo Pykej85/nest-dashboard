@@ -1,0 +1,17 @@
+# Hlídač dashboardu jako služba na Raspberry Pi (nebo jiném Linuxu, který je pořád zapnutý).
+# Instalace – viz NAVOD-BEZ-PC.md, krok 5.
+[Unit]
+Description=Nest Hub dashboard – hlidac
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/nest-dashboard
+# XXXXXXXX nahraď svým Cast App ID
+ExecStart=/home/pi/nest-dashboard/venv/bin/python watch.py --app-id XXXXXXXX --walk 5 --quiet 23-6
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

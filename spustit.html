@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>Spustit dashboard na Nest Hubu</title>
+<!--
+  Spouštěč pro telefon (Chrome na Androidu) nebo Chrome na PC.
+  Pošle na Nest Hub naši Cast aplikaci (receiver.html) a předá jí nastavení.
+  Potom se můžeš klidně odpojit, zavřít Chrome i vypnout telefon – dashboard na Hubu zůstane.
+
+  App ID z Cast Developer Console stačí zadat jednou; uloží se jen v tomhle prohlížeči
+  (stejně jako token). Jde ho předat i v adrese: spustit.html?app=XXXXXXXX
+-->
+<style>
+  :root{--bg:#0b0f14;--panel:#141a22;--line:#222b36;--text:#e8edf2;--muted:#8a96a3;--accent:#7cc4ff;--ok:#6fdc8c;--bad:#ff6b6b}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:"Google Sans",Roboto,system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;padding:28px 18px}
+  h1{font-size:22px;font-weight:500;margin:0 0 6px}
+  p{color:var(--muted);margin:0 0 22px;text-align:center;max-width:420px;line-height:1.4}
+  #go{width:100%;max-width:420px;padding:22px;border:0;border-radius:18px;background:var(--accent);color:#06233a;
+    font:inherit;font-size:20px;font-weight:600}
+  #go:disabled{opacity:.4}
+  #msg{min-height:1.4em;margin:16px 0;text-align:center;max-width:420px}
+  #msg.ok{color:var(--ok)} #msg.err{color:var(--bad)}
+  details{width:100%;max-width:420px;background:var(--panel);border-radius:14px;padding:12px 16px;margin-top:10px}
+  summary{cursor:pointer;color:var(--muted)}
+  label{display:block;font-size:14px;color:var(--muted);margin:14px 0 4px}
+  input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+  small{display:block;color:var(--muted);margin-top:4px;font-size:12px}
+  .row{display:flex;gap:10px;margin-top:16px}
+  .row button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit}
+</style>
+</head>
+<body>
+<h1>Dashboard na Nest Hub</h1>
+<p>Ťukni, vyber Hub a hotovo. Dashboard pak na Hubu zůstane i bez telefonu a bez počítače.</p>
+<button id="go" disabled>Hledám Cast…</button>
+<div id="msg"></div>
+
+<details id="set">
+  <summary>Nastavení</summary>
+  <label for="app">Cast App ID</label>
+  <input id="app" autocomplete="off" spellcheck="false" placeholder="např. 1A2B3C4D">
+  <small>Z Cast Developer Console (8 znaků). Viz NAVOD-BEZ-PC.md.</small>
+  <label for="token">Golemio token</label>
+  <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="prázdné = ukázková data">
+  <small>Uloží se jen v tomhle prohlížeči, na GitHub se nedostane.</small>
+  <label for="extra">Další parametry dashboardu</label>
+  <input id="extra" autocomplete="off" spellcheck="false" placeholder="walk=5">
+  <small>Jako v adrese, oddělené &amp; – např. <code>walk=5&amp;rotate=15</code>, nebo <code>quit=23</code> (v noci aplikaci ukončit).</small>
+  <div class="row"><button id="save">Uložit</button><button id="reload">Obnovit dashboard</button><button id="stop">Ukončit</button></div>
+</details>
+
+<script>
+const NS = 'urn:x-cast:cz.pykej.nestdashboard';
+const $ = id => document.getElementById(id);
+const store = {
+  get: k => localStorage.getItem('nestdash.' + k) || '',
+  set: (k, v) => localStorage.setItem('nestdash.' + k, v),
+};
+const urlApp = new URLSearchParams(location.search).get('app');
+if(urlApp) store.set('app', urlApp.trim());
+if(!store.get('extra') && !store.get('app')) store.set('extra', 'walk=5');
+$('app').value = store.get('app'); $('token').value = store.get('token'); $('extra').value = store.get('extra');
+if(!store.get('app')) $('set').open = true;
+
+function say(text, cls=''){ $('msg').textContent = text; $('msg').className = cls; }
+
+function params(){
+  const q = new URLSearchParams(store.get('extra'));
+  const t = store.get('token'); if(t) q.set('token', t);
+  return q.toString();
+}
+
+let ready = false, configuredFor = '';
+function initCast(){
+  const app = store.get('app');
+  if(!app){ $('go').disabled = true; $('go').textContent = 'Nejdřív zadej App ID'; return; }
+  if(configuredFor && configuredFor !== app){ location.reload(); return; } // App ID jde nastavit jen jednou za načtení
+  configuredFor = app;
+  cast.framework.CastContext.getInstance().setOptions({
+    receiverApplicationId: app,
+    autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+  });
+  $('go').disabled = false; $('go').textContent = 'Spustit na Hubu';
+}
+
+function send(msg){
+  const s = cast.framework.CastContext.getInstance().getCurrentSession();
+  if(!s) return Promise.reject(new Error('není spojení'));
+  return s.sendMessage(NS, msg);
+}
+
+$('go').onclick = async () => {
+  try{
+    say('Vyber Nest Hub…');
+    await cast.framework.CastContext.getInstance().requestSession();
+    await send({type:'config', params: params()});
+    say('Hotovo – dashboard běží. Můžeš zavřít Chrome.', 'ok');
+  }catch(e){
+    const code = e && (e.code || e.message || e);
+    say(code === 'cancel' ? 'Zrušeno.' : 'Nepovedlo se: ' + code + '. Jsi na stejné Wi-Fi jako Hub?', 'err');
+  }
+};
+$('save').onclick = () => {
+  store.set('app', $('app').value.trim()); store.set('token', $('token').value.trim()); store.set('extra', $('extra').value.trim());
+  say('Uloženo.', 'ok');
+  if(ready) initCast();
+};
+$('reload').onclick = () => send({type:'config', params: params()}).then(() => say('Dashboard obnoven.', 'ok'), () => say('Nejdřív ho spusť.', 'err'));
+$('stop').onclick = () => {
+  const s = cast.framework.CastContext.getInstance().getCurrentSession();
+  if(s){ s.endSession(true); say('Ukončeno.'); } else say('Nic neběží (z tohohle telefonu).');
+};
+
+window.__onGCastApiAvailable = ok => {
+  if(!ok){ $('go').textContent = 'Cast tu nejde'; say('Otevři tuhle stránku v Chrome (Android nebo PC). Safari/iPhone Cast z webu neumí.', 'err'); return; }
+  ready = true; initCast();
+};
+</script>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+</body>
+</html>

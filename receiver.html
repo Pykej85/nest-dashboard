@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nest Hub – dashboard (Cast aplikace)</title>
+<!--
+  Vlastní Cast aplikace („Custom Web Receiver“) pro Nest Hub.
+
+  Proč: Nest Hub sám od sebe nic nespustí. Dřív se dashboard posílal přes cizí aplikaci DashCast
+  a hlídač watch.py na PC ho každou minutu vracel, protože ho Hub po ~10 minutách zavřel.
+  Tahle stránka je naše vlastní Cast aplikace. Po jednom spuštění (z telefonu, viz spustit.html)
+  na Hubu zůstane sama:
+    * disableIdleTimeout  – Cast framework aplikaci nezavře, když k ní není připojený žádný telefon/PC,
+    * „keep-alive“        – každých 9 minut do skrytého přehrávače nahraje obrázek. Hub pak nemá
+                            pocit, že je aplikace nečinná, a nevrátí se na hodiny/fotky
+                            (stejný trik používá Home Assistant Cast).
+  Samotný dashboard (index.html) běží uvnitř v rámečku (iframe) beze změny.
+
+  Nastavení (token, walk, …) se bere v tomto pořadí:
+    1) zpráva z telefonu při spuštění (spustit.html ho pošle),
+    2) parametry v adrese této stránky, jak je zadáš v Cast Developer Console
+       (např. https://pykej85.github.io/nest-dashboard/receiver.html?token=XXX&walk=5),
+    3) poslední uložené nastavení na Hubu (localStorage).
+  Token tak nikdy není v repozitáři.
+
+  Volitelné parametry jen pro tuhle stránku:
+    quit=23   ve 23 h se aplikace sama ukončí a Hub se vrátí na své hodiny / zhasne
+              (ráno ji ale musí někdo znovu spustit – telefon nebo Raspberry Pi).
+              Bez toho běží nonstop a v noci jen zčerná (parametr off= v index.html).
+-->
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#0b0f14;overflow:hidden}
+  #dash{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b0f14}
+  /* skrytý přehrávač jen pro keep-alive + skrýt ovládání přehrávače, které framework na dotykových displejích přidává */
+  cast-media-player, touch-controls{display:none !important}
+</style>
+</head>
+<body>
+<iframe id="dash" allow="autoplay"></iframe>
+<cast-media-player></cast-media-player>
+<script>
+const NS = 'urn:x-cast:cz.pykej.nestdashboard';      // kanál pro zprávy z telefonu (spustit.html)
+const KEEPALIVE_IMG = new URL('keepalive.png', location.href).href;
+const KEEPALIVE_MS = 9 * 60 * 1000;                     // Hub aplikaci „uspí“ po ~10 min bez médií
+const STORE = 'nestdash.params';
+const PAGE_ONLY = ['quit'];                             // parametry jen pro receiver, do dashboardu se neposílají
+
+const frame = document.getElementById('dash');
+let params = new URLSearchParams(location.search);
+if(![...params.keys()].length){
+  try { params = new URLSearchParams(localStorage.getItem(STORE) || ''); } catch(e){}
+}
+
+/* ---------- dashboard v rámečku ---------- */
+function showDashboard(){
+  const q = new URLSearchParams(params);
+  PAGE_ONLY.forEach(k => q.delete(k));
+  q.set('v', Date.now());                               // vždy čerstvá verze, ne z mezipaměti
+  // jen index.html ze stejného webu – zpráva z telefonu nemůže podstrčit cizí stránku
+  frame.src = 'index.html?' + q.toString();
+}
+
+function setParams(str){
+  params = new URLSearchParams(str);
+  try { localStorage.setItem(STORE, params.toString()); } catch(e){}
+  showDashboard();
+}
+
+/* ---------- Cast framework ---------- */
+const ctx = cast.framework.CastReceiverContext.getInstance();
+const player = ctx.getPlayerManager();
+
+function keepAlive(){
+  const req = new cast.framework.messages.LoadRequestData();
+  req.autoplay = true;
+  req.media = new cast.framework.messages.MediaInformation();
+  req.media.contentId = KEEPALIVE_IMG;
+  req.media.contentType = 'image/png';
+  req.media.streamType = 'NONE';
+  const meta = new cast.framework.messages.GenericMediaMetadata();
+  meta.title = 'Dashboard';
+  req.media.metadata = meta;
+  req.requestId = 0;
+  player.load(req);
+}
+
+// cizí média (např. když by někdo z telefonu poslal video) nepouštět – tahle aplikace je jen dashboard
+player.setMessageInterceptor(cast.framework.messages.MessageType.LOAD, req =>
+  req.media && req.media.contentId === KEEPALIVE_IMG ? req : null);
+
+ctx.addCustomMessageListener(NS, ev => {
+  const m = ev.data || {};
+  if(m.type === 'config' && typeof m.params === 'string') setParams(m.params);
+  else if(m.type === 'reload') showDashboard();
+});
+
+ctx.addEventListener(cast.framework.system.EventType.READY, () => {
+  keepAlive();
+  setInterval(keepAlive, KEEPALIVE_MS);
+});
+
+const opts = new cast.framework.CastReceiverOptions();
+opts.disableIdleTimeout = true;                         // nezavírat, i když se telefon odpojí
+opts.customNamespaces = {[NS]: cast.framework.system.MessageType.JSON};
+opts.statusText = 'Dashboard';
+ctx.start(opts);
+
+/* ---------- noční ukončení (volitelné, parametr quit=) ---------- */
+const quitHour = params.has('quit') ? +params.get('quit') : NaN;
+if(!isNaN(quitHour)){
+  setInterval(() => { if(new Date().getHours() === quitHour) ctx.stop(); }, 60 * 1000);
+}
+
+/* ---------- jednou denně ve 4 ráno načíst čerstvou verzi dashboardu ---------- */
+setInterval(() => { const d = new Date(); if(d.getHours() === 4 && d.getMinutes() === 0) showDashboard(); }, 60 * 1000);
+
+showDashboard();
+</script>
+</body>
+</html>
