@@ -11,6 +11,7 @@ Spuštění:   pythonw watch.py              (bez okna)
                                                   doporučeno – hlavně na Raspberry Pi, viz NAVOD-BEZ-PC.md)
 Volby:      --device "Kuchyně"  --walk 5  --quiet 23-6  --interval 60  --app-id XXXXXXXX
             --host 192.168.4.113        Hub rovnou podle IP (bez hledání v síti – spolehlivější na Androidu)
+            --hdo-url http://127.0.0.1:8765/api/plan   časy nízkého tarifu (HDO) z mostu → záložka HDO na dashboardu
             --active "po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00"
                                         rozvrh: dashboard jen v těchto časech, mimo ně ho vypne (nahrazuje --quiet)
 Log:        watch.log vedle skriptu.
@@ -19,12 +20,14 @@ Běží na Windows i na Linuxu (Raspberry Pi). Potřebuje: pip install pychromec
 """
 import argparse
 import datetime
+import json
 import logging
 import os
 import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 import uuid
 
 import pychromecast
@@ -40,6 +43,38 @@ NS = "urn:x-cast:cz.pykej.nestdashboard"  # stejný kanál jako v receiver.html 
 log = logging.getLogger("watch")
 
 
+HDO_URL = None        # nastaví se z --hdo-url
+_hdo_last: dict = {}  # poslední úspěšně načtené HDO (když most zrovna neodpovídá)
+
+
+def hdo_params() -> dict:
+    """Načte z mostu časy nízkého tarifu a převede je na parametry hdo / hdod / hdos pro index.html."""
+    global _hdo_last
+    if not HDO_URL:
+        return {}
+    try:
+        with urllib.request.urlopen(HDO_URL, timeout=5) as r:
+            tariff = (json.load(r) or {}).get("tariff") or {}
+        auto = tariff.get("auto") or {}
+        days = auto.get("days") if len(auto.get("days") or []) == 7 and any(auto["days"]) else tariff.get("days")
+        q = {}
+        if days and len(days) == 7 and any(days):
+            q["hdo"] = "|".join((d or "").replace(" ", "") for d in days)
+        today = datetime.date.today()
+        upcoming = [(today + datetime.timedelta(days=i)).isoformat() for i in range(9)]
+        dates = auto.get("dates") or {}
+        sel = [f"{k}~{dates[k].replace(' ', '')}" for k in upcoming if k in dates]
+        if sel:
+            q["hdod"] = "|".join(sel)
+            q.setdefault("hdo", "|".join([""] * 7))   # jen konkrétní dny z ČEZ, bez týdenního vzoru
+        if q and tariff.get("signal"):
+            q["hdos"] = str(tariff["signal"])
+        _hdo_last = q
+    except Exception as e:  # most neběží / síť – použít poslední známé časy
+        log.warning("HDO z mostu nenačteno (%s) – používám poslední známé", e)
+    return dict(_hdo_last)
+
+
 def dashboard_params(walk: int) -> dict:
     q = {}
     try:
@@ -51,6 +86,7 @@ def dashboard_params(walk: int) -> dict:
         pass
     if walk:
         q["walk"] = str(walk)
+    q.update(hdo_params())
     return q
 
 
@@ -190,11 +226,14 @@ def main() -> None:
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--app-id", help="App ID vlastní Cast aplikace (receiver.html); bez něj se použije DashCast")
     ap.add_argument("--host", help="IP adresa Hubu (přeskočí hledání v síti)")
+    ap.add_argument("--hdo-url", help="adresa /api/plan mostu s tarifem HDO, např. http://127.0.0.1:8765/api/plan")
     ap.add_argument("--active", help='rozvrh, kdy má dashboard běžet, např. "po-pa 6:00-8:30 15:00-22:00; so-ne 7:30-22:00"')
     a = ap.parse_args()
 
     quiet = None if a.quiet == "0" else tuple(int(x) for x in a.quiet.split("-"))
     active = parse_active(a.active) if a.active else None
+    global HDO_URL
+    HDO_URL = a.hdo_url
     handlers = [logging.FileHandler(os.path.join(HERE, "watch.log"), encoding="utf-8")]
     if sys.stdout:  # pythonw nemá konzoli
         handlers.append(logging.StreamHandler(sys.stdout))

@@ -88,6 +88,13 @@ cd ~/nest-dashboard && . ./nastaveni.sh && python watch.py --host "$HUB_IP" --ac
 Pak telefon restartuj, nebo spusť `~/.termux/boot/nest-dashboard-boot.sh &`. Rozvrh, IP Hubu a App ID se mění v `~/nest-dashboard/nastaveni.sh`.
 Funguje to hned i bez registrace Cast aplikace (přes DashCast). Po registraci stačí do `nastaveni.sh` doplnit App ID.
 
+### Záložka HDO (nízký tarif)
+Hlídač na telefonu si každou minutu, když posílá dashboard, vezme z mostu pro 3D model (`http://127.0.0.1:8765/api/plan`)
+časy nízkého tarifu a přidá je do adresy dashboardu (`hdo`, `hdod`, `hdos`). Dashboard pak sám počítá, jestli teď platí
+NT nebo VT, kdy se tarif změní, a kreslí pruhy na 6 dní dopředu (svátky jako neděle, stejně jako most).
+Záložka **HDO** se v rotaci sama neukazuje. Na liště je u ní jen „NT“ nebo „VT“, a po klepnutí na ni zůstane 2 minuty.
+Časy se mění v modelu domu v záložce ⚡ Tarif. Na Hub se dostanou při příštím poslání dashboardu.
+
 ## 6. Volitelně: úplná automatika přes Raspberry Pi
 Pokud chceš, aby se dashboard vracel sám i po hudbě, YouTube nebo restartu Hubu, stačí malé zařízení, které je pořád
 zapnuté, například Raspberry Pi Zero 2 W (asi 500 Kč, spotřeba kolem 1 W). Běží na něm stejný `watch.py` jako dřív na PC,

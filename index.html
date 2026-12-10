@@ -109,6 +109,24 @@
   .ses div.past{opacity:.4}
   .ses div.race{color:var(--warn);font-weight:600}
   .f1n{font-size:17px;color:var(--muted);margin-top:14px;line-height:1.6}
+
+  /* Tarify HDO */
+  .hdo{height:100%;display:grid;grid-template-columns:330px 1fr;gap:30px}
+  .hnow{background:var(--panel);border-radius:22px;padding:22px 26px;display:flex;flex-direction:column;justify-content:center}
+  .hnow .k{font-size:84px;font-weight:600;line-height:1}
+  .hnow .k.nt{color:var(--ok)} .hnow .k.vt{color:var(--warn)}
+  .hnow .n{font-size:22px;margin-top:8px}
+  .hnow .c{font-size:20px;color:var(--muted);margin-top:18px;line-height:1.4}
+  .hnow .c b{color:var(--text);font-weight:600}
+  .hday{margin-bottom:12px}
+  .hday .t{display:flex;justify-content:space-between;font-size:18px;margin-bottom:5px}
+  .hday .t span{color:var(--muted);font-size:16px}
+  .bar{position:relative;height:30px;background:#3a2a17;border-radius:8px;overflow:hidden}
+  .bar i{position:absolute;top:0;bottom:0;background:#1f5a33}
+  .bar u{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;border-radius:2px}
+  .bax{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:3px}
+  .hlg{font-size:15px;color:var(--muted);margin-top:4px}
+  .hlg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 6px -1px 14px}
 </style>
 </head>
 <body>
@@ -127,6 +145,11 @@
    &dim=22-6 hodiny ztlumení (0 = nikdy)
    &off=23-6 hodiny černé obrazovky (0 = nikdy) – záloha, normálně v noci dashboard vypne hlídač watch.py
    &sport=0  skryje záložku Sport
+   &hdo=     časy nízkého tarifu (HDO) pro Po…Ne oddělené "|", v jednom dni intervaly oddělené ";"
+             např. hdo=00:00-06:00;17:00-24:00|… (7×). Bez parametru se záložka HDO nezobrazí.
+             Posílá ho hlídač watch.py z mostu na telefonu (--hdo-url). Svátky platí jako neděle.
+   &hdod=    konkrétní dny z ČEZ, které mají přednost: 2026-12-24~00:00-08:00;20:00-24:00|…
+   Záložka HDO se sama v rotaci neukazuje – jen po klepnutí.
 
    Záložky: Hodiny · Počasí · Nučice · Rudná · Sport
      Nučice, nádraží – U1650Z301 vlak S6, U1650Z2 bus 308/311 (stan. B), U1650Z401 náhradní bus XS6
@@ -163,6 +186,7 @@ const DEP_TABS = (custom ? [{
 
 const TABS = [{name:'Hodiny', kind:'clock'}, {name:'Počasí', kind:'weather'}, ...DEP_TABS];
 if(P.get('sport') !== '0') TABS.push({name:'Sport', kind:'sport'});
+if(P.get('hdo')) TABS.push({name:'HDO', kind:'hdo', norotate:true});
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -183,21 +207,25 @@ function fit(){
 addEventListener('resize', fit); fit();
 
 /* ---------- přepínání záložek ---------- */
-let active = 0, rotCount = 0, pauseUntil = 0;
+let active = Math.max(0, TABS.findIndex(t => t.name === P.get('tab'))), rotCount = 0, pauseUntil = 0;   // &tab=HDO = začít na záložce
 const rotating = () => TABS.length > 1 && CFG.rotate > 0 && Date.now() > pauseUntil;
 
 function tick(){
   const h = new Date().getHours();
   document.body.classList.toggle('dim', inHours(CFG.dim, h));
   document.body.classList.toggle('off', inHours(CFG.off, h));
-  if(rotating() && ++rotCount >= CFG.rotate){ rotCount = 0; active = (active + 1) % TABS.length; }
+  if(rotating() && ++rotCount >= CFG.rotate){
+    rotCount = 0;
+    do { active = (active + 1) % TABS.length; } while(TABS[active].norotate);   // HDO jen na klepnutí
+  }
   render();
 }
 
 // klepnutí na záložku (pokud Hub pustí dotyk do stránky) – přepne a na minutu zastaví rotaci
 $('tabs').addEventListener('pointerdown', e => {
   const b = e.target.closest('.tab'); if(!b) return;
-  active = +b.dataset.i; rotCount = 0; pauseUntil = Date.now() + 60000; render();
+  active = +b.dataset.i; rotCount = 0;
+  pauseUntil = Date.now() + (TABS[active].norotate ? 120000 : 60000); render();   // na HDO zůstat 2 min
 });
 
 /* ---------- počasí (Open-Meteo, bez klíče) ---------- */
@@ -432,10 +460,84 @@ function viewSport(now){
   return `<div class="sp">${left}${right}</div>`;
 }
 
+/* ---------- Tarify HDO (nízký / vysoký tarif) ---------- */
+const HDO = {
+  week: P.get('hdo') ? P.get('hdo').split('|') : [],   // 7× Po…Ne
+  dates: Object.fromEntries((P.get('hdod') || '').split('|').map(x => x.split('~')).filter(x => x.length === 2)),
+  signal: P.get('hdos') || '',
+};
+function easter(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1;
+  return new Date(y, mo - 1, da);
+}
+function isHoliday(d){
+  const md = (d.getMonth() + 1) + '-' + d.getDate();
+  if(['1-1','5-1','5-8','7-5','7-6','9-28','10-28','11-17','12-24','12-25','12-26'].includes(md)) return true;
+  const e = easter(d.getFullYear());
+  return [-2, 1].some(o => { const x = new Date(e); x.setDate(x.getDate() + o); return x.toDateString() === d.toDateString(); });
+}
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// intervaly NT pro den v minutách od půlnoci [[od, do], …] – stejná pravidla jako most na telefonu
+function hdoDay(d){
+  let txt = HDO.dates[ymd(d)];
+  if(txt === undefined){
+    if(HDO.week.length !== 7) return [];
+    txt = HDO.week[isHoliday(d) ? 6 : (d.getDay() + 6) % 7];
+  }
+  return (txt || '').replace(/,/g, ';').split(';').map(p => {
+    const m = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(p); if(!m) return null;
+    let b = +m[3] * 60 + +m[4]; if(b === 23 * 60 + 59) b = 1440;
+    return [+m[1] * 60 + +m[2], b];
+  }).filter(Boolean).sort((x, y) => x[0] - y[0]);
+}
+// teď NT? a kdy se to změní (hledá až 3 dny dopředu)
+function hdoState(now){
+  const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+  const isNt = t => { const d = new Date(t), m = d.getHours() * 60 + d.getMinutes(); const day = new Date(d); day.setHours(0,0,0,0);
+                      return hdoDay(day).some(([a, b]) => a <= m && m < b); };
+  const nt = isNt(now);
+  let next = null;
+  for(let t = Math.ceil(now / 60000) * 60000; t < now + 3 * 864e5; t += 60000){ if(isNt(t) !== nt){ next = t; break; } }
+  return {nt, next};
+}
+const hm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+function hdoBar(d, now, label){
+  const iv = hdoDay(d), nowM = sameDay(d, now) ? (new Date(now).getHours() * 60 + new Date(now).getMinutes()) : -1;
+  const ntMin = iv.reduce((s, [a, b]) => s + b - a, 0);
+  return `<div class="hday"><div class="t">${label}<span>${iv.length ? iv.map(([a, b]) => hm(a) + '–' + hm(b)).join(', ') : 'bez nízkého tarifu'}`
+    + ` · NT ${Math.round(ntMin / 6) / 10} h</span></div><div class="bar">`
+    + iv.map(([a, b]) => `<i style="left:${a / 14.4}%;width:${(b - a) / 14.4}%"></i>`).join('')
+    + (nowM >= 0 ? `<u style="left:calc(${nowM / 14.4}% - 1px)"></u>` : '') + '</div></div>';
+}
+function viewHdo(now){
+  const st = hdoState(now);
+  let left = `<div class="hnow"><div class="kick">⚡ Teď platí</div><div class="k ${st.nt ? 'nt' : 'vt'}">${st.nt ? 'NT' : 'VT'}</div>`
+    + `<div class="n">${st.nt ? 'nízký tarif – levná elektřina' : 'vysoký tarif – dražší elektřina'}</div>`;
+  if(st.next){
+    const mins = Math.round((st.next - now) / 60000);
+    const inTxt = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${pad(mins % 60)} min`;
+    left += `<div class="c">${st.nt ? 'Vysoký' : 'Nízký'} tarif začne<br><b>${sameDay(st.next, now) ? 'dnes' : sameDay(st.next, now + 864e5) ? 'zítra' : fDayShort(st.next)} v ${fTime(st.next)}</b> (za ${inTxt})</div>`;
+  }
+  left += '</div>';
+  let right = '<div>';
+  for(let i = 0; i < 6; i++){
+    const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
+    const lab = i === 0 ? 'Dnes' : i === 1 ? 'Zítra' : fDay(d);
+    right += hdoBar(d, now, (isHoliday(d) ? lab + ' (svátek)' : lab));
+  }
+  right += '<div class="bax"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>'
+    + '<div class="hlg"><i style="background:#1f5a33;margin-left:0"></i>nízký tarif (NT)<i style="background:#3a2a17"></i>vysoký tarif (VT)</div></div>';
+  return `<div class="hdo">${left}${right}</div>`;
+}
+
 function statusFor(tab){
   if(tab.kind === 'deps') return tab.err ? ['⚠ ' + tab.err, 'err'] : demo ? ['ukázková data', ''] : tab.lastOk ? ['živě · ' + fTime(tab.lastOk), ''] : ['načítám…', ''];
   if(tab.kind === 'weather') return [W.lastOk ? 'Nučice · ' + fTime(W.lastOk) : '', ''];
   if(tab.kind === 'sport') return [SP.lastOk ? 'aktualizováno ' + fTime(SP.lastOk) : 'načítám…', ''];
+  if(tab.kind === 'hdo') return ['nízký tarif · ' + (HDO.signal || 'HDO'), ''];
   return ['', ''];
 }
 
@@ -446,6 +548,7 @@ function render(){
     let hint = '';
     if(i !== active){
       if(t.kind === 'sport'){ const s = sportHint(now); if(s) hint = s; }
+      else if(t.kind === 'hdo'){ hint = hdoState(now).nt ? 'NT' : 'VT'; }
       else if(t.kind === 'deps'){ const n = visible(t, now)[0]; if(n){ const m = minsTo(n, now); hint = m <= 0 ? 'teď' : m + ' min'; } }
     }
     return `<button class="tab${i === active ? ' on' : ''}" data-i="${i}">${esc(t.name)}${hint ? `<em>${hint}</em>` : ''}</button>`;
@@ -461,6 +564,7 @@ function render(){
   $('view').innerHTML = tab.kind === 'clock' ? viewClock(now)
     : tab.kind === 'weather' ? viewWeather()
     : tab.kind === 'sport' ? viewSport(now)
+    : tab.kind === 'hdo' ? viewHdo(now)
     : viewDeps(tab, now);
 }
 

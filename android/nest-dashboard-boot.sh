@@ -7,6 +7,6 @@ cd ~/nest-dashboard || exit 1
 sleep 20   # počkat na Wi-Fi
 . ./nastaveni.sh
 while true; do
-  python watch.py --host "$HUB_IP" --walk "$WALK" --active "$ROZVRH" $APP_ID_ARG
+  python watch.py --host "$HUB_IP" --walk "$WALK" --active "$ROZVRH" ${HDO_URL:+--hdo-url "$HDO_URL"} $APP_ID_ARG
   sleep 30   # kdyby hlídač spadl, za půl minuty naskočí znovu
 done
